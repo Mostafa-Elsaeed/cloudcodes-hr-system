@@ -1,106 +1,186 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 export default function RequestLeave() {
   const navigate = useNavigate();
-  const [form, setForm] = useState({ leaveType: 'Sick Leave', from: '', to: '', reason: '' });
-  const [submitted, setSubmitted] = useState(false);
+  const [form, setForm] = useState({ leaveType: 'annual', from: '', to: '', reason: '' });
+  const [duration, setDuration] = useState('0 days');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  useEffect(() => {
+    if (form.from && form.to) {
+      const start = new Date(form.from);
+      const end = new Date(form.to);
+      if (end < start) {
+        setDuration('Invalid range');
+      } else {
+        const diffTime = Math.abs(end - start);
+        const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24)) + 1;
+        setDuration(`${diffDays} day${diffDays > 1 ? 's' : ''}`);
+      }
+    } else {
+      setDuration('0 days');
+    }
+  }, [form.from, form.to]);
+
+  // Set min date to today
+  const today = new Date().toISOString().split('T')[0];
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    setSubmitted(true);
-    setTimeout(() => navigate('/request-history'), 2000);
+    setIsSubmitting(true);
+    setTimeout(() => {
+      setIsSubmitting(false);
+      setIsSuccess(true);
+      setTimeout(() => {
+        navigate('/request-history');
+      }, 2000);
+    }, 1500);
   };
 
-  if (submitted) {
-    return (
-      <div className="min-h-screen bg-surface flex items-center justify-center px-gutter">
-        <div className="bg-surface-container-lowest rounded-2xl p-xl shadow-lg border border-outline-variant text-center">
-          <span className="material-symbols-outlined text-[64px] text-green-600 mb-md">check_circle</span>
-          <h2 className="font-headline-lg text-headline-lg font-bold mb-sm">Leave Submitted!</h2>
-          <p className="font-body-md text-body-md text-on-surface-variant">Your request has been sent to HR for review.</p>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="min-h-screen bg-surface pt-2 pb-24">
-      {/* Header */}
-      <header className="bg-surface-container-lowest border-b border-outline-variant px-gutter py-3 sticky top-0 z-40">
-        <div className="flex items-center gap-sm">
-          <button onClick={() => window.history.back()} className="p-1 active:scale-95 transition-transform">
-            <span className="material-symbols-outlined text-2xl text-on-surface">arrow_back</span>
+    <div className="bg-surface text-on-surface font-body-md min-h-screen flex flex-col items-center">
+      {/* Top App Bar */}
+      <header className="sticky top-0 w-full bg-surface shadow-sm flex justify-between items-center px-gutter h-16 z-30">
+        <div className="flex items-center gap-md">
+          <button onClick={() => window.history.back()} className="material-symbols-outlined cursor-pointer active:scale-95 transition-transform text-on-surface-variant">
+            arrow_back
           </button>
-          <h1 className="font-headline-lg text-headline-lg text-on-surface font-bold">Request Leave</h1>
+          <h1 className="font-title-lg text-title-lg font-bold text-primary">New Leave Request</h1>
+        </div>
+        <div className="flex items-center gap-md">
+          <span className="material-symbols-outlined text-on-surface-variant cursor-pointer active:scale-95 transition-transform">help_outline</span>
         </div>
       </header>
 
-      <form className="px-gutter py-lg space-y-lg" onSubmit={handleSubmit}>
-        <div className="bg-surface-container-lowest rounded-xl p-lg border border-outline-variant shadow-sm">
-          <h2 className="font-title-lg text-title-lg font-bold mb-md flex items-center gap-sm">
-            <span className="material-symbols-outlined text-[22px] text-primary">edit_calendar</span>
-            Leave Details
-          </h2>
-
-          <div className="mb-md">
-            <label className="font-label-md text-label-md text-on-surface block mb-xs">Leave Type</label>
-            <select
-              value={form.leaveType}
-              onChange={(e) => setForm({ ...form, leaveType: e.target.value })}
-              className="w-full px-md py-3 bg-surface-container-lowest text-body-md font-body-md border border-outline rounded-xl focus:outline-none focus:border-2 focus:border-primary focus:ring-2 focus:ring-primary/20"
-            >
-              <option>Sick Leave</option>
-              <option>Annual Vacation</option>
-              <option>Personal Day</option>
-              <option>Remote Work</option>
-              <option>Maternity/Paternity</option>
-              <option>Compensatory Leave</option>
-            </select>
+      <main className="w-full max-w-md px-gutter pt-lg pb-3xl flex-grow overflow-y-auto">
+        {/* Summary Card / Balance */}
+        <section className="bg-surface-container-lowest rounded-xl p-lg shadow-sm border border-outline-variant mb-lg">
+          <div className="flex justify-between items-center mb-md">
+            <h2 className="font-title-lg text-title-lg text-on-surface">Available Balance</h2>
+            <span className="bg-primary-container text-on-primary-container text-label-md font-label-md px-sm py-xs rounded-full">Annual</span>
           </div>
+          <div className="flex items-baseline gap-xs">
+            <span className="text-4xl font-bold text-primary">18.5</span>
+            <span className="text-on-surface-variant font-body-md">Days remaining</span>
+          </div>
+        </section>
 
-          <div className="grid grid-cols-2 gap-sm mb-md">
-            <div>
-              <label className="font-label-md text-label-md text-on-surface block mb-xs">From</label>
-              <input type="date" value={form.from} onChange={(e) => setForm({ ...form, from: e.target.value })}
-                className="w-full px-md py-3 bg-surface text-body-md font-body-md border border-outline rounded-xl focus:outline-none focus:border-2 focus:border-primary" required />
-            </div>
-            <div>
-              <label className="font-label-md text-label-md text-on-surface block mb-xs">To</label>
-              <input type="date" value={form.to} onChange={(e) => setForm({ ...form, to: e.target.value })}
-                className="w-full px-md py-3 bg-surface text-body-md font-body-md border border-outline rounded-xl focus:outline-none focus:border-2 focus:border-primary" required />
+        {/* Leave Form */}
+        <form className="space-y-lg" id="leaveRequestForm" onSubmit={handleSubmit}>
+          {/* Leave Type Dropdown */}
+          <div className="space-y-sm">
+            <label className="block font-label-md text-label-md text-on-surface-variant ml-1" htmlFor="leave_type">Leave Type</label>
+            <div className="relative">
+              <select
+                className="w-full h-14 pl-lg pr-xl rounded-xl border border-outline-variant bg-surface-container-lowest font-body-md text-on-surface appearance-none focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                id="leave_type"
+                value={form.leaveType}
+                onChange={(e) => setForm({ ...form, leaveType: e.target.value })}
+              >
+                <option value="annual">Annual Leave</option>
+                <option value="sick">Sick Leave</option>
+                <option value="casual">Casual Leave</option>
+              </select>
+              <span className="material-symbols-outlined absolute right-4 top-4 text-on-surface-variant pointer-events-none">expand_more</span>
             </div>
           </div>
 
-          <div className="mb-md">
-            <label className="font-label-md text-label-md text-on-surface block mb-xs">Duration (Days)</label>
-            <div className="flex items-center gap-md">
-              <button type="button" onClick={() => {
-                const d = form.from && form.to ? Math.max(1, Math.ceil((new Date(form.to) - new Date(form.from)) / 86400000) + 1) : 1;
-                setForm({ ...form, leaveType: form.leaveType });
-              }} className="w-12 h-12 rounded-full bg-primary-container flex items-center justify-center">
-                <span className="font-headline-lg text-headline-lg text-on-primary-container font-bold">1</span>
-              </button>
-              <span className="font-body-md text-body-md text-on-surface-variant">Day(s) calculated from dates</span>
+          {/* Date Range */}
+          <div className="grid grid-cols-2 gap-md">
+            <div className="space-y-sm">
+              <label className="block font-label-md text-label-md text-on-surface-variant ml-1" htmlFor="start_date">Start Date</label>
+              <div className="relative">
+                <input
+                  className="w-full h-14 pl-12 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest font-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                  id="start_date"
+                  type="date"
+                  min={today}
+                  value={form.from}
+                  onChange={(e) => setForm({ ...form, from: e.target.value })}
+                  required
+                />
+                <span className="material-symbols-outlined absolute left-4 top-4 text-primary">calendar_today</span>
+              </div>
+            </div>
+            <div className="space-y-sm">
+              <label className="block font-label-md text-label-md text-on-surface-variant ml-1" htmlFor="end_date">End Date</label>
+              <div className="relative">
+                <input
+                  className="w-full h-14 pl-12 pr-4 rounded-xl border border-outline-variant bg-surface-container-lowest font-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all"
+                  id="end_date"
+                  type="date"
+                  min={today}
+                  value={form.to}
+                  onChange={(e) => setForm({ ...form, to: e.target.value })}
+                  required
+                />
+                <span className="material-symbols-outlined absolute left-4 top-4 text-primary">calendar_month</span>
+              </div>
             </div>
           </div>
 
-          <div>
-            <label className="font-label-md text-label-md text-on-surface block mb-xs">Reason (Optional)</label>
+          {/* Estimated Duration Info */}
+          <div className="bg-surface-container-high/40 rounded-lg p-md flex items-center gap-md border border-dashed border-outline-variant">
+            <span className="material-symbols-outlined text-primary" style={{ fontVariationSettings: "'FILL' 1" }}>info</span>
+            <p className="font-body-sm text-body-sm text-on-surface-variant">
+              Estimated duration: <span className={`font-bold ${duration === 'Invalid range' ? 'text-error' : 'text-on-surface'}`}>{duration}</span>
+            </p>
+          </div>
+
+          {/* Reason Text Area */}
+          <div className="space-y-sm">
+            <label className="block font-label-md text-label-md text-on-surface-variant ml-1" htmlFor="reason">Reason for Request</label>
             <textarea
+              className="w-full p-lg rounded-xl border border-outline-variant bg-surface-container-lowest font-body-md text-on-surface focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20 transition-all resize-none"
+              id="reason"
+              rows={4}
+              placeholder="Briefly describe the purpose of your leave..."
               value={form.reason}
               onChange={(e) => setForm({ ...form, reason: e.target.value })}
-              rows={3}
-              placeholder="Brief explanation for your leave request..."
-              className="w-full px-md py-3 bg-surface text-body-md font-body-md border border-outline rounded-xl focus:outline-none focus:border-2 focus:border-primary focus:ring-2 focus:ring-primary/20 resize-none"
-            />
+            ></textarea>
           </div>
-        </div>
 
-        <button type="submit" className="w-full py-3 bg-primary text-on-primary rounded-xl font-title-lg text-title-lg font-medium hover:bg-primary/90 active:scale-95 transition-all shadow-md">
-          Submit Request
+          {/* Attachment */}
+          <div className="pt-sm">
+            <button type="button" className="flex items-center gap-sm text-primary font-label-md text-label-md hover:bg-primary/5 px-4 py-2 rounded-lg transition-colors">
+              <span className="material-symbols-outlined">attach_file</span>
+              Attach Document (e.g., Medical Note)
+            </button>
+          </div>
+        </form>
+      </main>
+
+      {/* Fixed Bottom CTA */}
+      <div className="fixed bottom-0 left-0 w-full bg-surface border-t border-outline-variant/30 p-lg max-w-md mx-auto left-1/2 -translate-x-1/2 z-40">
+        <button
+          onClick={handleSubmit}
+          disabled={isSubmitting || isSuccess}
+          className={`w-full h-14 rounded-xl font-bold font-title-lg flex justify-center items-center gap-md cursor-pointer active:scale-95 transition-all shadow-md hover:brightness-110 ${
+            isSuccess
+              ? 'bg-secondary-container text-on-secondary-container'
+              : 'bg-primary-container text-on-primary-container'
+          } ${(isSubmitting || isSuccess) ? 'opacity-80 pointer-events-none' : ''}`}
+        >
+          {isSubmitting ? (
+            <>
+              <span className="material-symbols-outlined animate-spin">progress_activity</span>
+              Processing...
+            </>
+          ) : isSuccess ? (
+            <>
+              <span className="material-symbols-outlined">check_circle</span>
+              Request Sent!
+            </>
+          ) : (
+            <>
+              Submit Request
+              <span className="material-symbols-outlined">send</span>
+            </>
+          )}
         </button>
-      </form>
+      </div>
     </div>
   );
 }
